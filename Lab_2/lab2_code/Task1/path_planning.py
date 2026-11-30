@@ -2,7 +2,11 @@
 """
 
 import random
+import re
 import time
+import warnings
+from pathlib import Path
+
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -200,12 +204,21 @@ def plotMap(map2d_, path_, title_ ='', *, vmin=None, vmax=None,
 # =====================================================================
 # Task 1: run every search algorithm, plot examples and compare them.
 # Run:  python path_planning.py
-# The tables are printed first, then each plot opens in its own window.
+# Plots are saved in figures/ and the tables in results_task1.txt.
 # =====================================================================
 
 TRIALS = 20
 SEED = 1
 START, GOAL, FREE = -2, -3, 0
+FIG_DIR = Path(__file__).parent / "figures"
+RESULTS_FILE = Path(__file__).parent / "results_task1.txt"
+results_lines = []
+
+
+def log(text=""):
+    """Print a line and keep it for the results file."""
+    print(text)
+    results_lines.append(text)
 
 
 def get_methods(grid, info=None):
@@ -255,30 +268,35 @@ def solvable_map(make_map, size):
         skipped += 1
 
 
-def show_values(grid, path, values, title, label):
-    """Colour each expanded cell by values[cell] and draw the path."""
+def save_plot(grid, path, values, title, label, filename):
+    """Colour each expanded cell by values[cell], draw the path, save as PNG."""
     shown = grid.copy()
     for (x, y), value in values.items():
         if grid[y, x] == FREE:
             shown[y, x] = value
     plotMap(shown, np.array(path), title, colorbar_label=label)
+    plt.savefig(FIG_DIR / filename, dpi=120, bbox_inches="tight")
+    plt.close("all")
 
 
-def example_plots(grid, info):
-    """Expansion order for every method, plus h, g and f for the main A* runs."""
+def example_plots(grid, info, tag):
+    """Expansion order for every method, plus h, g and f for every A* run."""
     goal = find_cell(grid, GOAL)
     for name, (method, heuristic) in get_methods(grid, info).items():
         path, expanded, g, _ = run(grid, method, heuristic)
-        show_values(grid, path, expanded,
-                    f"{name}: {len(expanded)} expanded, {len(path) - 1} moves",
-                    "expansion order")
-        if name not in ("A* (Manhattan)", "A* (H-map heuristic)"):
+        log(f"{tag:<7}{name:<22}{len(expanded):>6} expanded {len(path) - 1:>5} moves")
+        slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+        save_plot(grid, path, expanded,
+                  f"{name}: {len(expanded)} expanded, {len(path) - 1} moves",
+                  "expansion order", f"{tag}_{slug}_order.png")
+        if method != "astar":
             continue
         h = {cell: heuristic(cell, goal) for cell in expanded}
         g = {cell: g[cell] for cell in expanded}
         f = {cell: g[cell] + h[cell] for cell in expanded}
         for key, values in (("h", h), ("g", g), ("f", f)):
-            show_values(grid, path, values, f"{name}: {key}(x)", key)
+            save_plot(grid, path, values, f"{name}: {key}(x)", key,
+                      f"{tag}_{slug}_{key}.png")
 
 
 def compare(make_map, size, obstacles, title):
@@ -301,18 +319,27 @@ def compare(make_map, size, obstacles, title):
     def mean_std(values, fmt):
         return f"{np.mean(values):{fmt}} +- {np.std(values):{fmt}}"
 
-    print(f"\n{title}  ({TRIALS} solvable maps, {skipped} unsolvable maps skipped)")
-    print(f"{'Method':<22}{'Nodes expanded':>20}{'Path (moves)':>18}"
-          f"{'Time (ms)':>16}{'Optimal':>10}")
+    log(f"\n{title}  ({TRIALS} solvable maps, {skipped} unsolvable maps skipped)")
+    log(f"{'Method':<22}{'Nodes expanded':>20}{'Path (moves)':>18}"
+        f"{'Time (ms)':>16}{'Optimal':>10}")
     for name, r in results.items():
-        print(f"{name:<22}{mean_std(r['nodes'], '.1f'):>20}{mean_std(r['moves'], '.1f'):>18}"
-              f"{mean_std(r['ms'], '.2f'):>16}{r['optimal']:>7}/{TRIALS}")
+        log(f"{name:<22}{mean_std(r['nodes'], '.1f'):>20}{mean_std(r['moves'], '.1f'):>18}"
+            f"{mean_std(r['ms'], '.2f'):>16}{r['optimal']:>7}/{TRIALS}")
 
 
 def task1():
     global percentOfObstacle
     np.random.seed(SEED)
     random.seed(SEED)
+    plt.switch_backend("Agg")  # save plots to files instead of opening windows
+    warnings.filterwarnings("ignore", "FigureCanvasAgg is non-interactive")  # plotMap calls plt.show()
+    FIG_DIR.mkdir(exist_ok=True)
+
+    log("Lab 2, Task 1 results (python path_planning.py)")
+    log(f"Seed {SEED}. Values are mean +- standard deviation over {TRIALS} solvable maps.")
+    log("Nodes expanded = cells taken from the open list. Path = number of moves.")
+    log("Optimal = runs whose path is as short as the BFS path on the same map.")
+    log("Time = search only, without map generation and plotting.")
 
     # Task 1a: random maps with different sizes and obstacle amounts
     for size in ([30, 30], [60, 60], [100, 100]):
@@ -322,13 +349,17 @@ def task1():
     # Task 1b: rotated-H map
     compare(h_map, [60, 60], 0.1, "Rotated-H map 60x60, 10% obstacles")
 
-    # Example plots, one map of each type
-    percentOfObstacle = 0.9  # 10 % obstacles
+    # Example plots, one 60x60 map of each type with 10 % obstacles
+    percentOfObstacle = 0.9
+    log("\nExample maps used for the plots in figures/")
     grid, info, _, _ = solvable_map(random_map, [60, 60])
-    example_plots(grid, info)
+    example_plots(grid, info, "random")
     grid, info, _, _ = solvable_map(h_map, [60, 60])
-    print(f"\nExample H map: ytop={info[0]}, ybot={info[1]}, wall x={info[2]}")
-    example_plots(grid, info)
+    log(f"H map: ytop={info[0]}, ybot={info[1]}, wall x={info[2]}")
+    example_plots(grid, info, "hmap")
+
+    RESULTS_FILE.write_text("\n".join(results_lines) + "\n", encoding="utf-8")
+    print(f"\nSaved {RESULTS_FILE.name} and the plots in {FIG_DIR}")
 
 
 if __name__ == "__main__":

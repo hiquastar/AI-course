@@ -1,0 +1,67 @@
+Lab 2, Task 1 results (python path_planning.py)
+Seed 1. Values are mean +- standard deviation over 20 solvable maps.
+Nodes expanded = cells taken from the open list. Path = number of moves.
+Optimal = runs whose path is as short as the BFS path on the same map.
+Time = search only, without map generation and plotting.
+
+Random map 30x30, 10% obstacles  (20 solvable maps, 0 unsolvable maps skipped)
+Method                      Nodes expanded      Path (moves)       Time (ms)   Optimal
+Random                      416.8 +- 291.9      39.0 +- 28.4    0.74 +- 0.50      3/20
+BFS                         293.8 +- 204.2       15.7 +- 9.3    0.47 +- 0.31     20/20
+DFS                         387.8 +- 203.6     202.3 +- 90.3    0.73 +- 0.36      0/20
+Greedy (Manhattan)            17.7 +- 10.1       16.1 +- 9.9    0.06 +- 0.03     17/20
+A* (Euclidean)               78.0 +- 100.5       15.7 +- 9.3    0.17 +- 0.20     20/20
+A* (Manhattan)                20.4 +- 16.4       15.7 +- 9.3    0.06 +- 0.04     20/20
+
+Random map 60x60, 10% obstacles  (20 solvable maps, 0 unsolvable maps skipped)
+Method                      Nodes expanded      Path (moves)       Time (ms)   Optimal
+Random                     1515.2 +- 992.0     101.0 +- 44.6    2.89 +- 1.86      0/20
+BFS                        1509.6 +- 994.5      37.9 +- 21.1    2.47 +- 1.64     20/20
+DFS                        1534.8 +- 825.3    800.6 +- 408.7    3.11 +- 1.53      1/20
+Greedy (Manhattan)            42.2 +- 23.0      39.9 +- 22.4    0.14 +- 0.06      7/20
+A* (Euclidean)              473.8 +- 564.8      37.9 +- 21.1    0.93 +- 1.07     20/20
+A* (Manhattan)                62.6 +- 47.8      37.9 +- 21.1    0.18 +- 0.14     20/20
+
+Random map 100x100, 10% obstacles  (20 solvable maps, 0 unsolvable maps skipped)
+Method                      Nodes expanded      Path (moves)       Time (ms)   Optimal
+Random                    4023.3 +- 2814.9     166.7 +- 90.2    7.97 +- 5.31      0/20
+BFS                       4145.8 +- 2356.1      69.0 +- 37.4    7.15 +- 4.05     20/20
+DFS                       5165.6 +- 2334.5   2069.9 +- 807.8   10.91 +- 4.70      0/20
+Greedy (Manhattan)            74.7 +- 40.2      72.5 +- 40.0    0.25 +- 0.11      8/20
+A* (Euclidean)            1552.7 +- 1773.1      69.0 +- 37.4    3.08 +- 3.47     20/20
+A* (Manhattan)              138.8 +- 141.5      69.0 +- 37.4    0.38 +- 0.34     20/20
+
+Random map 60x60, 30% obstacles  (20 solvable maps, 2 unsolvable maps skipped)
+Method                      Nodes expanded      Path (moves)       Time (ms)   Optimal
+Random                     1172.5 +- 742.0      77.3 +- 44.9    2.11 +- 1.32      1/20
+BFS                        1096.0 +- 702.3      42.2 +- 21.0    1.98 +- 1.43     20/20
+DFS                        1278.2 +- 599.6    457.4 +- 222.2    2.57 +- 1.30      1/20
+Greedy (Manhattan)            77.5 +- 58.1      49.5 +- 27.1    0.20 +- 0.11      8/20
+A* (Euclidean)              326.5 +- 271.6      42.2 +- 21.0    0.68 +- 0.53     20/20
+A* (Manhattan)              138.6 +- 143.4      42.2 +- 21.0    0.32 +- 0.30     20/20
+
+Rotated-H map 60x60, 10% obstacles  (20 solvable maps, 0 unsolvable maps skipped)
+Method                      Nodes expanded      Path (moves)       Time (ms)   Optimal
+Random                     1945.7 +- 516.6     193.1 +- 41.4    3.68 +- 0.90      0/20
+BFS                        2483.3 +- 310.4      96.2 +- 11.7    4.16 +- 0.60     20/20
+DFS                        1510.4 +- 737.7    788.2 +- 307.0    3.04 +- 1.45      0/20
+Greedy (Manhattan)          885.3 +- 332.5     116.7 +- 32.6    1.54 +- 0.55      4/20
+A* (Euclidean)             1708.8 +- 356.5      96.2 +- 11.7    3.30 +- 0.68     20/20
+A* (Manhattan)             1270.3 +- 349.9      96.2 +- 11.7    2.62 +- 0.72     20/20
+A* (H-map heuristic)        485.6 +- 228.1      96.2 +- 11.7    1.38 +- 0.58     20/20
+
+Example maps used for the plots in figures/
+random Random                   113 expanded    27 moves
+random BFS                      768 expanded    21 moves
+random DFS                      439 expanded   407 moves
+random Greedy (Manhattan)        35 expanded    27 moves
+random A* (Euclidean)            82 expanded    21 moves
+random A* (Manhattan)            44 expanded    21 moves
+H map: ytop=53, ybot=7, wall x=29
+hmap   Random                  3080 expanded   212 moves
+hmap   BFS                     2355 expanded   106 moves
+hmap   DFS                     2205 expanded  1098 moves
+hmap   Greedy (Manhattan)      1088 expanded   110 moves
+hmap   A* (Euclidean)          1764 expanded   106 moves
+hmap   A* (Manhattan)          1298 expanded   106 moves
+hmap   A* (H-map heuristic)     580 expanded   106 moves
