@@ -2,8 +2,11 @@
 """
 
 import random
+import time
 import numpy as np
 import matplotlib.pyplot as plt
+
+from search_algorithm import euclidean, make_h_map_heuristic, manhattan, search
 
 percentOfObstacle = 0.9  # 30% - 60%, random
 
@@ -194,42 +197,141 @@ def plotMap(map2d_, path_, title_ ='', *, vmin=None, vmax=None,
 
 
 
-# create a map with obstacles randomly distributed
-#  0 - Free cell
-# -1 - Obstacle
-# -2 - Start point
-# -3 - Goal point
-_map_ = generateMap2d([60, 60])
-plt.clf()
-plt.imshow(_map_)
-plt.show()
+# =====================================================================
+# Task 1: run every search algorithm, plot examples and compare them.
+# Run:  python path_planning.py
+# The tables are printed first, then each plot opens in its own window.
+# =====================================================================
 
-# map with rotated-H shape obstacle and obstacles randomly distributed
-map_h_object, info = generateMap2d_obstacle([60, 60])
-
-# environment information
-print("map info: ")
-print("y top: ", info[0])
-print("t bot: ", info[1])
-print("x wall: ", info[2])
-
-plt.clf()
-plt.imshow(map_h_object)
-plt.show()
+TRIALS = 20
+SEED = 1
+START, GOAL, FREE = -2, -3, 0
 
 
-# example for a solved_map
-#  0 - unexpanded cell
-# -1 - obstacle
-# -2 - start point
-# -3 - goal point
-# positive_numbers - one type of the values described in lab2 description (heuristic cost, travel cost, cell total cost,...)
+def get_methods(grid, info=None):
+    """name -> (method, heuristic). The H-map heuristic needs the wall info."""
+    methods = {
+        "Random": ("random", None),
+        "BFS": ("bfs", None),
+        "DFS": ("dfs", None),
+        "Greedy (Manhattan)": ("greedy", manhattan),
+        "A* (Euclidean)": ("astar", euclidean),
+        "A* (Manhattan)": ("astar", manhattan),
+    }
+    if info is not None:
+        methods["A* (H-map heuristic)"] = ("astar", make_h_map_heuristic(grid, info))
+    return methods
 
-example_solved_map = map_h_object
-example_solved_path = np.array([[xx, xx*2] if xx % 2 == 0 else [xx, xx+1] for xx in range(20)])
 
-print("path", example_solved_path)
+def random_map(size):
+    return generateMap2d(size), None
 
-plotMap(example_solved_map, example_solved_path)
+
+def h_map(size):
+    return generateMap2d_obstacle(size)
+
+
+def find_cell(grid, value):
+    y, x = np.argwhere(grid == value)[0]
+    return int(x), int(y)
+
+
+def run(grid, method, heuristic):
+    """Search from start to goal. Returns path, expanded, g and time in seconds."""
+    t0 = time.perf_counter()
+    path, expanded, g = search(grid, find_cell(grid, START), find_cell(grid, GOAL),
+                               method, heuristic)
+    return path, expanded, g, time.perf_counter() - t0
+
+
+def solvable_map(make_map, size):
+    """Make maps until one has a path. BFS gives the optimal path length."""
+    skipped = 0
+    while True:
+        grid, info = make_map(size)
+        path = run(grid, "bfs", None)[0]
+        if path:
+            return grid, info, len(path) - 1, skipped
+        skipped += 1
+
+
+def show_values(grid, path, values, title, label):
+    """Colour each expanded cell by values[cell] and draw the path."""
+    shown = grid.copy()
+    for (x, y), value in values.items():
+        if grid[y, x] == FREE:
+            shown[y, x] = value
+    plotMap(shown, np.array(path), title, colorbar_label=label)
+
+
+def example_plots(grid, info):
+    """Expansion order for every method, plus h, g and f for the main A* runs."""
+    goal = find_cell(grid, GOAL)
+    for name, (method, heuristic) in get_methods(grid, info).items():
+        path, expanded, g, _ = run(grid, method, heuristic)
+        show_values(grid, path, expanded,
+                    f"{name}: {len(expanded)} expanded, {len(path) - 1} moves",
+                    "expansion order")
+        if name not in ("A* (Manhattan)", "A* (H-map heuristic)"):
+            continue
+        h = {cell: heuristic(cell, goal) for cell in expanded}
+        g = {cell: g[cell] for cell in expanded}
+        f = {cell: g[cell] + h[cell] for cell in expanded}
+        for key, values in (("h", h), ("g", g), ("f", f)):
+            show_values(grid, path, values, f"{name}: {key}(x)", key)
+
+
+def compare(make_map, size, obstacles, title):
+    """Run every method on TRIALS solvable maps and print a summary table."""
+    global percentOfObstacle
+    percentOfObstacle = 1 - obstacles  # the generator uses the share of free cells
+    results = {}
+    skipped = 0
+    for _ in range(TRIALS):
+        grid, info, best, s = solvable_map(make_map, size)
+        skipped += s
+        for name, (method, heuristic) in get_methods(grid, info).items():
+            path, expanded, _, seconds = run(grid, method, heuristic)
+            r = results.setdefault(name, {"nodes": [], "moves": [], "ms": [], "optimal": 0})
+            r["nodes"].append(len(expanded))
+            r["moves"].append(len(path) - 1)
+            r["ms"].append(seconds * 1000)
+            r["optimal"] += (len(path) - 1 == best)
+
+    def mean_std(values, fmt):
+        return f"{np.mean(values):{fmt}} +- {np.std(values):{fmt}}"
+
+    print(f"\n{title}  ({TRIALS} solvable maps, {skipped} unsolvable maps skipped)")
+    print(f"{'Method':<22}{'Nodes expanded':>20}{'Path (moves)':>18}"
+          f"{'Time (ms)':>16}{'Optimal':>10}")
+    for name, r in results.items():
+        print(f"{name:<22}{mean_std(r['nodes'], '.1f'):>20}{mean_std(r['moves'], '.1f'):>18}"
+              f"{mean_std(r['ms'], '.2f'):>16}{r['optimal']:>7}/{TRIALS}")
+
+
+def task1():
+    global percentOfObstacle
+    np.random.seed(SEED)
+    random.seed(SEED)
+
+    # Task 1a: random maps with different sizes and obstacle amounts
+    for size in ([30, 30], [60, 60], [100, 100]):
+        compare(random_map, size, 0.1, f"Random map {size[0]}x{size[1]}, 10% obstacles")
+    compare(random_map, [60, 60], 0.3, "Random map 60x60, 30% obstacles")
+
+    # Task 1b: rotated-H map
+    compare(h_map, [60, 60], 0.1, "Rotated-H map 60x60, 10% obstacles")
+
+    # Example plots, one map of each type
+    percentOfObstacle = 0.9  # 10 % obstacles
+    grid, info, _, _ = solvable_map(random_map, [60, 60])
+    example_plots(grid, info)
+    grid, info, _, _ = solvable_map(h_map, [60, 60])
+    print(f"\nExample H map: ytop={info[0]}, ybot={info[1]}, wall x={info[2]}")
+    example_plots(grid, info)
+
+
+if __name__ == "__main__":
+    task1()
 
 

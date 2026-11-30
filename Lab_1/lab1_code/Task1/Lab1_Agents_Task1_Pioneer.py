@@ -7,6 +7,7 @@
 #
 # IMPORTANT: for each successful call to simxStart, there
 # should be a corresponding call to simxFinish at the end!
+
 import Lab1_Agents_Task1_World as World
 import random
 import math
@@ -14,10 +15,6 @@ import math
 
 SPEED = 3.0         # wheel speed when driving forward
 TURN_SPEED = 1.0    # wheel speed when turning on the spot
-WALL_DIST = 0.5     # m: wall closer than this -> turn away from it
-DANGER_DIST = 0.2   # m: wall closer than this -> back up
-
-
 
 # --- 1a. Random agent: random actions, ignores sensor input ---
 
@@ -49,14 +46,15 @@ def fixed_agent(simulationTime, left, right, energy):
     # only the time picks the action, and the list repeats
     cycleTime = sum(duration for duration, speed in fixedSequence)
     t = simulationTime % cycleTime
-    for duration, speed in fixedSequence:
+    for duration, speed in fixedSequence: 
         if t < duration:
             return speed
         t -= duration
 
 
 
-
+WALL_DIST = 0.5     # m: wall closer than this -> turn away from it
+DANGER_DIST = 0.2   # m: wall closer than this -> back up
 
 # --- Helper: avoid walls ---
 # Gives speeds that move away from a wall, or None if no wall is close.
@@ -97,6 +95,17 @@ def go_to_block(energy):
     return dict(speedLeft=SPEED, speedRight=SPEED)
 
 
+# --- 1c. Reflex agent: uses only what it sees now ---
+# Avoid walls first, then drive to the nearest block.
+
+def reflex_agent(simulationTime, left, right, energy):
+    avoidSpeed = avoid_walls(left, right)
+    if avoidSpeed is not None:
+        return avoidSpeed
+    return go_to_block(energy)
+
+
+
 # --- Helper: follow the wall on the left (memory agent) ---
 # Only the left sensor can see a wall at the side, so we keep the wall on the left.
 # wallLostFor: ms since the left sensor last saw the wall.
@@ -123,17 +132,6 @@ def follow_wall(left, right, wallLostFor):
         return dict(speedLeft=SPEED * 0.5, speedRight=SPEED)
     # no wall for a while: go straight until we find one
     return dict(speedLeft=SPEED, speedRight=SPEED)
-
-
-
-# --- 1c. Reflex agent: uses only what it sees now ---
-# Avoid walls first, then drive to the nearest block.
-
-def reflex_agent(simulationTime, left, right, energy):
-    avoidSpeed = avoid_walls(left, right)
-    if avoidSpeed is not None:
-        return avoidSpeed
-    return go_to_block(energy)
 
 
 # --- 1d. Agent with memory ---
