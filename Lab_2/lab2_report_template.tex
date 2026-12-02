@@ -280,11 +280,11 @@ Both BFS and DFS found a valid winning sequence ($>$500 coins within 4 hands). B
 
 \vspace{0.5em}
 
-As in BFS searches level by level, so it checks many early branches before reaching a win. DFS dives down one branch at a time, hitting a winning path early, though it calls and loses 5 coins on each of the first two hands before winning on hands 3 and 4.
+As in BFS searches level by level, so it checks many early branches before reaching a win.DFS dives down one branch at a time, hitting a winning path early, though it calls and loses 5 coins on each of the first two hands before winning on hands 3 and 4.
 
 \vspace{0.5em}
 
-Task 2a: There are 5,651,521 states before the fifth hand (including the start state, up to four completed hands). This counts unique states using memoization so repeated states are not recounted, cutting off once four hands reach a showdown.
+Task 2a:There are 5,651,521 states before the fifth hand (including the start state, up to four completed hands).This counts unique states using memoization so repeated states are not recounted, cutting off once four hands reach a showdown.
 
 \begin{tcolorbox}
 \textbf{Q6} \textit{(Task 2c)}: Briefly describe your evaluation
@@ -312,8 +312,8 @@ Search algorithm & Success? & Nodes expanded & Completed hands & Total bets \\
 \midrule
 BFS & Yes & 78205 & 4 & 10 \\
 DFS & Yes & 180 & 4 & 9 \\
-Greedy (heuristic) & Yes & 19 & 4 & 9\\
-A* (heuristic) & Yes & 9501 & 4 & 9\\
+Greedy(heuristic) & Yes & 19 & 4 & 9\\
+A*(heuristic) & Yes & 9501 & 4 & 9\\
 \bottomrule
 \end{tabularx}
 \caption{Performance comparison (Poker Bidding).}
