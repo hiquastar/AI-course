@@ -25,8 +25,8 @@
 \graphicspath{{figures/}}
 
 \title{Artificial Intelligence Laboratory 2: A* Search Algorithm \\ DT8042 HT26, Halmstad University}
-\author{Quang Hieu Tran \ hietrn21@student.hh.se \ Civilingenjör i datateknik
-  \and Ponny Joseph \ ponjos26@student.hh.se \ Embedded and intelligence system}
+\author{Quang Hieu Tran, hietrn21@student.hh.se, Civilingenjör i datateknik
+  \and Ponny Joseph, ponjos26@student.hh.se, Embedded and intelligence system}
 \date{December 2026}
 
 \begin{document}
@@ -40,7 +40,7 @@ In this lab we implement different search algorithms and use them on two problem
 Briefly introduce them here.
 \end{tcolorbox}
 
-In this lab we used five search algorithms. They go from searching at random to searching with a heuristic that leads the search towards the goal.
+From the lectures we learned the following search algorithms, and we used all five of them in this lab. They go from searching at random to searching with a heuristic that leads the search towards the goal.
 
 \begin{enumerate}
 \item \textbf{Random search.} It picks a random node from the open list to expand next. It is easy to write, but it does not use any information about the goal, so it often does a lot of extra work and gives long paths.
@@ -54,10 +54,10 @@ In this lab we used five search algorithms. They go from searching at random to 
 In Task 1 the agent has to find the shortest path from a start cell to a goal cell on a 2D grid map without going through obstacles. We used two kinds of maps. The first map has small obstacles spread at random, and the second map also has a large rotated-H obstacle in the middle. We tested all algorithms on both maps and compared the length of the path and the number of expanded nodes. For A* we also looked at the values $h(x)$, $g(x)$ and $f(x)$ of each cell.
 
 \subsection*{Background information}
-All maps are 60$\times$60 cells with about 10\% obstacles (\texttt{percentOfObstacle = 0.9} in the given code), and the start and goal are placed at random. We set the random seed to 1, so all algorithms are tested on the same maps and the results can be repeated. The example plots in Q2 and Q3 come from one map of each kind, and Q4 gives the average over 20 maps.
+All maps are 60$\times$60 cells with about 10\% obstacles. In the given code, \texttt{percentOfObstacle = 0.9} is the share of free cells, so about 10\% of the cells become obstacles. The start and goal are placed at random. We set the random seed to 1, so all algorithms are tested on the same maps and the results can be repeated. The example plots in Q2 and Q3 come from one map of each kind, and Q4 gives the average over 20 maps.
 
 \medskip
-All algorithms use the same function, \texttt{search()} in \path{lab2_code/Task1/search_algorithm.py}. From each cell the agent can move up, right, down or left, and every move costs 1. The cells that wait to be expanded are kept in a priority queue, and a cell is never expanded twice. The algorithms only differ in which cell they take out of the queue next. The script \path{lab2_code/Task1/path_planning.py} makes the maps, runs the algorithms and saves the plots. In the plots, obstacles are red, the start is black, the goal is white and the path is magenta. The colour of an expanded cell shows the value in the colour bar, and cells that were never expanded stay white.
+All algorithms use the same function, \texttt{search()} in \path{lab2_code/Task1/search_algorithm.py}. From each cell the agent can move up, right, down or left, and every move costs 1. The cells that wait to be expanded are kept in a priority queue, and a cell is never expanded twice. The algorithms only differ in which cell they take out of the queue next. The script \path{lab2_code/Task1/path_planning.py} makes the maps, runs the algorithms and saves the plots. In the plots, obstacles are red, the path is purple, the start is a white cell and the goal is a yellow star. Cells that were never expanded are black. The colour of an expanded cell shows the value in the colour bar, from blue for low values to green for high values. In the expansion order plots, this value is the step at which the cell was expanded, so blue cells were expanded first and green cells last.
 
 \begin{tcolorbox}
 \textbf{Q2}: Present your results for Random Search, BFS, and DFS on both map
@@ -129,7 +129,7 @@ On the map with scattered obstacles, greedy search only expanded 35 nodes. It wa
 \end{figure}
 
 \subsection*{A* Search}
-Our A* takes the cell with the smallest $f(x) = g(x) + h(x)$ first. When two cells have the same $f$, it takes the one with the smaller $h$, which is closer to the goal. We tested A* with two heuristics, the Euclidean distance $\sqrt{(x - x_g)^2 + (y - y_g)^2}$ and the Manhattan distance. The agent cannot move diagonally, so neither of them guesses more than the real number of steps, and A* finds the shortest path with both.
+Our A* takes the cell with the smallest $f(x) = g(x) + h(x)$ first. When two cells have the same $f$, it takes the one with the smaller $h$, which is closer to the goal. We tested A* with two heuristics, the Euclidean distance $\sqrt{(x - x_g)^2 + (y - y_g)^2}$ and the Manhattan distance. The agent cannot move diagonally, so neither of them guesses more than the real number of steps. Because our search never expands a cell twice, the heuristic must also be consistent, which means $h(x)$ is never more than 1 plus $h$ of a neighbour. Both distances have this property, so A* finds the shortest path with both.
 
 \medskip
 On the map with scattered obstacles, A* found the shortest path of 21 steps with both heuristics. With the Euclidean distance it expanded 82 nodes, and with the Manhattan distance only 44 nodes (Figures~\ref{fig:astar}a and \ref{fig:astar}b). The Manhattan distance works better because, without obstacles, it is the real number of steps to the goal. The Euclidean distance is shorter than that, so more cells look good enough to be expanded.
@@ -159,7 +159,7 @@ On the H-shaped map, A* also found the shortest path of 106 steps with both heur
 \end{figure}
 
 \subsection*{A* Search with our own heuristic}
-For the H-shaped map we made our own heuristic that knows about the wall. The vertical wall splits the area between the two horizontal walls into a left part and a right part. To get from the start in the left part to the goal in the right part, the path first has to leave the left part around the left end of a horizontal wall. Then it passes the vertical wall above or below the H, and last it enters the right part around the right end of a horizontal wall. Our heuristic counts the fewest steps needed for this way around. It adds the fewest sideways steps to the fewest up and down steps, and it takes the cheaper of going above or below the H. We do not know which wall end the path will use, so on each side we take the end closest to the vertical wall. In this way the heuristic never guesses too much, and A* still finds the shortest path. When a cell does not need to go around the wall, for example when it is already on the same side as the goal, the heuristic is the normal Manhattan distance. The rows of the horizontal walls and the column of the vertical wall come from \texttt{generateMap2d\_obstacle()}, and we find the ends of the horizontal walls by following the wall cells in the map.
+For the H-shaped map we made our own heuristic that knows about the wall. The vertical wall splits the area between the two horizontal walls into a left part and a right part. To get from the start in the left part to the goal in the right part, the path first has to leave the left part around the left end of a horizontal wall. Then it passes the vertical wall above or below the H, and last it enters the right part around the right end of a horizontal wall. Our heuristic counts the fewest steps needed for this way around. It adds the fewest sideways steps to the fewest up and down steps, and it takes the cheaper of going above or below the H. We do not know which wall end the path will use, so on each side we take the end closest to the vertical wall. In this way the heuristic never guesses too much. It is also consistent. We checked all 2.1 million pairs of neighbouring cells in 200 H-shaped maps, and the rule only failed next to a start cell that the map generator had placed inside the vertical wall. This does not matter, because the start is always expanded first, so A* still finds the shortest path. When a cell does not need to go around the wall, for example when it is already on the same side as the goal, the heuristic is the normal Manhattan distance. The rows of the horizontal walls and the column of the vertical wall come from \texttt{generateMap2d\_obstacle()}, and we find the ends of the horizontal walls by following the wall cells in the map.
 
 \medskip
 At the start of the example map, the Manhattan distance guesses 38 steps, our heuristic guesses 98 steps, and the real path is 106 steps. With our heuristic, $h$ gets smaller towards the end of the wall and not towards the vertical wall, so A* goes straight for the way around (Figure~\ref{fig:own}b). Because the guess is now close to the real cost, $f$ of every expanded cell is between 98 and 106 (Figure~\ref{fig:own}d), while with Manhattan it starts as low as 38. It expanded 580 nodes, less than half of the 1298 nodes with Manhattan, and it still found the shortest path of 106 steps. In the 20 runs it found the shortest path every time and expanded 62\% fewer nodes than A* with Manhattan.
@@ -322,14 +322,14 @@ A*(heuristic) & Yes & 9501 & 4 & 9\\
 All four methods succeeded within 4 hands, with BFS expanding 78,205 nodes to find a 13-action (9-bet) solution and DFS expanding only 180 nodes for a 14-action (10-bet) solution with a higher final stack (515). Guiding the search with hand strength and pot size avoids exploring unpromising branches that uninformed BFS has to cover, cutting expansions down to 19 in Greedy and 9,501 in A* while still finding the 13-action (9-bet) solution.
 
 \section*{Contribution}
-Hieu did Task 1. This includes the search function with random search, BFS, DFS, greedy search and A*, our heuristic for the rotated-H map, the experiments, the plots and the Task 1 part of this report.
+Hieu did Task 1. This includes the search function with random search, BFS, DFS, greedy search and A*, our heuristic for the H-shaped map, the experiments, the plots and the Task 1 part of this report.
 
 \vspace{0.5em}
 
 Task 2 (Poker Bidding), Ponny Joseph set up the game environment with fixed actions and hands, handled edge cases in the game transitions, and wrote the memoized state counter to check the state space before the fifth hand. Ponny Joseph also implemented BFS, DFS, Greedy search, and A* with a custom heuristic based on hand strength, pot size, and the remaining coins needed above 500. Finally, Ponny Joseph ran all the experiments, verified the action sequences and node counts, and wrote the report answers and comparison table.
 
 \section*{Conclusion}
-Task 1 showed how much the choice of algorithm and heuristic matters. BFS always finds the shortest path but searches a large part of the map. Random search and DFS find a path, but almost never the shortest one. Greedy search is fast but often misses the shortest path, most of all when a wall is in the way. A* always found the shortest path and expanded far fewer cells than BFS. Manhattan works better than Euclidean on a grid where the agent can only move in four directions. On the rotated-H map, a heuristic that knows about the wall cut the number of expanded cells by 62\% and still gave the shortest path.
+Task 1 showed how much the choice of algorithm and heuristic matters. BFS always finds the shortest path but searches a large part of the map. Random search and DFS find a path, but almost never the shortest one. Greedy search is fast but often misses the shortest path, most of all when a wall is in the way. A* always found the shortest path and expanded far fewer nodes than BFS. Manhattan works better than Euclidean on a grid where the agent can only move in four directions. On the H-shaped map, a heuristic that knows about the wall cut the number of expanded nodes by 62\% and still gave the shortest path.
 
 \vspace{0.5em}
 

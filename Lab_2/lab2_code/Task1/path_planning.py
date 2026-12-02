@@ -201,29 +201,25 @@ def plotMap(map2d_, path_, title_ ='', *, vmin=None, vmax=None,
 
 
 
-# =====================================================================
-# Task 1: run every search algorithm, plot examples and compare them.
-# Run:  python path_planning.py
-# Plots are saved in Lab_2/figures/ (next to the report) and the tables in
-# results_task1.txt.
-# =====================================================================
+# Task 1 experiments. Run "python path_planning.py" and everything goes to
+# test_results/. The results used in the report are kept apart, in
+# report_results/ and Lab_2/figures, so a test run never overwrites them.
 
 TRIALS = 20
 SEED = 1
 START, GOAL, FREE = -2, -3, 0
-FIG_DIR = Path(__file__).resolve().parents[2] / "figures"  # Lab_2/figures
-RESULTS_FILE = Path(__file__).parent / "results_task1.txt"
+OUT_DIR = Path(__file__).parent / "test_results"
+FIG_DIR = OUT_DIR / "figures"
+RESULTS_FILE = OUT_DIR / "results_task1.txt"
 results_lines = []
 
 
 def log(text=""):
-    """Print a line and keep it for the results file."""
     print(text)
     results_lines.append(text)
 
 
 def get_methods(grid, info=None):
-    """name -> (method, heuristic). The H-map heuristic needs the wall info."""
     methods = {
         "Random": ("random", None),
         "BFS": ("bfs", None),
@@ -251,7 +247,6 @@ def find_cell(grid, value):
 
 
 def run(grid, method, heuristic):
-    """Search from start to goal. Returns path, expanded, g and time in seconds."""
     t0 = time.perf_counter()
     path, expanded, g = search(grid, find_cell(grid, START), find_cell(grid, GOAL),
                                method, heuristic)
@@ -259,7 +254,7 @@ def run(grid, method, heuristic):
 
 
 def solvable_map(make_map, size):
-    """Make maps until one has a path. BFS gives the optimal path length."""
+    """Keep making maps until BFS finds a path. Its length is the optimum."""
     skipped = 0
     while True:
         grid, info = make_map(size)
@@ -270,18 +265,32 @@ def solvable_map(make_map, size):
 
 
 def save_plot(grid, path, values, title, label, filename):
-    """Colour each expanded cell by values[cell], draw the path, save as PNG."""
+    # plotMap colours every cell with a positive value, so write the values into a copy
     shown = grid.copy()
     for (x, y), value in values.items():
         if grid[y, x] == FREE:
             shown[y, x] = value
     plotMap(shown, np.array(path), title, colorbar_label=label)
+
+    # plotMap paints unexplored cells white, make them black so the explored area stands out
+    image = plt.gca().images[0]
+    rgba = image.get_array()
+    rgba[shown == FREE] = (0, 0, 0, 1)
+    start_x, start_y = find_cell(grid, START)
+    rgba[start_y, start_x] = (1, 1, 1, 1)  # start cell in white
+    image.set_data(rgba)
+
+    # the goal is a single cell under the path and hard to see, so mark it with a star
+    plt.scatter([], [], marker="s", c="white", edgecolors="black", label="Start")  # legend entry only
+
+    plt.scatter(*find_cell(grid, GOAL), s=180, marker="*", c="yellow", edgecolors="black", zorder=3, label="Goal")
+    plt.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False)
     plt.savefig(FIG_DIR / filename, dpi=120, bbox_inches="tight")
     plt.close("all")
 
 
 def example_plots(grid, info, tag, value_plots=()):
-    """Expansion order for every method, plus h, g and f for the methods in value_plots."""
+    """Plot the expansion order of every method, and h, g, f for value_plots."""
     goal = find_cell(grid, GOAL)
     for name, (method, heuristic) in get_methods(grid, info).items():
         path, expanded, g, _ = run(grid, method, heuristic)
@@ -301,9 +310,8 @@ def example_plots(grid, info, tag, value_plots=()):
 
 
 def compare(make_map, size, obstacles, title):
-    """Run every method on TRIALS solvable maps and print a summary table."""
     global percentOfObstacle
-    percentOfObstacle = 1 - obstacles  # the generator uses the share of free cells
+    percentOfObstacle = 1 - obstacles  # it's the share of free cells, not obstacles
     results = {}
     skipped = 0
     for _ in range(TRIALS):
@@ -329,12 +337,11 @@ def compare(make_map, size, obstacles, title):
 
 
 def task1():
-    global percentOfObstacle
     np.random.seed(SEED)
     random.seed(SEED)
-    plt.switch_backend("Agg")  # save plots to files instead of opening windows
+    plt.switch_backend("Agg")  # no windows, we save the plots instead
     warnings.filterwarnings("ignore", "FigureCanvasAgg is non-interactive")  # plotMap calls plt.show()
-    FIG_DIR.mkdir(exist_ok=True)
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
 
     log("Lab 2, Task 1 results (python path_planning.py)")
     log(f"Seed {SEED}. Values are mean +- standard deviation over {TRIALS} solvable maps.")
@@ -342,17 +349,15 @@ def task1():
     log("Optimal = runs whose path is as short as the BFS path on the same map.")
     log("Time = search only, without map generation and plotting.")
 
-    # Task 1a: random maps with different sizes and obstacle amounts
+    # 1a: random maps
     for size in ([30, 30], [60, 60], [100, 100]):
         compare(random_map, size, 0.1, f"Random map {size[0]}x{size[1]}, 10% obstacles")
     compare(random_map, [60, 60], 0.3, "Random map 60x60, 30% obstacles")
 
-    # Task 1b: rotated-H map
+    # 1b: rotated-H map (this also leaves the obstacles at 10% for the plots below)
     compare(h_map, [60, 60], 0.1, "Rotated-H map 60x60, 10% obstacles")
 
-    # Example plots, one 60x60 map of each type with 10 % obstacles
-    percentOfObstacle = 0.9
-    log("\nExample maps used for the plots in Lab_2/figures/")
+    log("\nExample maps used for the plots in figures/")
     grid, info, _, _ = solvable_map(random_map, [60, 60])
     example_plots(grid, info, "random")
     grid, info, _, _ = solvable_map(h_map, [60, 60])
@@ -360,7 +365,7 @@ def task1():
     example_plots(grid, info, "hmap", ("A* (Manhattan)", "A* (H-map heuristic)"))
 
     RESULTS_FILE.write_text("\n".join(results_lines) + "\n", encoding="utf-8")
-    print(f"\nSaved {RESULTS_FILE.name} and the plots in {FIG_DIR}")
+    print(f"\nSaved the tables and plots in {OUT_DIR}")
 
 
 if __name__ == "__main__":
