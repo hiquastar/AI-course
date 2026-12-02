@@ -22,23 +22,42 @@
 \usepackage{tikz}
 \usetikzlibrary{automata, positioning, arrows}
 
+\graphicspath{{figures/}}
+
 \title{Artificial Intelligence Laboratory 2: A* Search Algorithm \\ DT8042 HT26, Halmstad University}
-\author{Firstname Lastname, \{firstname.lastname\}@hh.se, \{programme\}}
-\date{November 2026}
+\author{Quang Hieu Tran \ hietrn21@student.hh.se \ Civilingenjör i datateknik
+  \and Ponny Joseph \ ponjos26@student.hh.se \ Embedded and intelligence system}
+\date{December 2026}
 
 \begin{document}
 \maketitle
 
 \section*{Introduction}
-The objective of this lab is to ...
+In this lab we implement different search algorithms and use them on two problems. In Task 1 the agent has to find the shortest path from a start cell to a goal cell on a grid map. In Task 2 the agent has to find a sequence of bids that wins more than 100 coins in a simple poker game.
 
 \begin{tcolorbox}
 \textbf{Q1}: What search algorithms have you learned from the lectures?
 Briefly introduce them here.
 \end{tcolorbox}
 
+In this lab we used five search algorithms. They go from searching at random to searching with a heuristic that leads the search towards the goal.
+
+\begin{enumerate}
+\item \textbf{Random search.} It picks a random node from the open list to expand next. It is easy to write, but it does not use any information about the goal, so it often does a lot of extra work and gives long paths.
+\item \textbf{Breadth-first search (BFS).} It expands all nodes at one distance from the start before it goes one step further. When every step costs the same, it always finds the shortest path, but it has to expand and remember many nodes.
+\item \textbf{Depth-first search (DFS).} It follows one branch as deep as it can before it goes back and tries another one. It needs less memory than BFS, but the path it finds can be very long.
+\item \textbf{Greedy search.} It uses a heuristic $h(n)$, which is a guess of the cost from node $n$ to the goal, and always expands the node that looks closest to the goal. It is often fast, but it does not count the steps it has already taken, so its path is not always the shortest.
+\item \textbf{A* search.} It expands the node with the smallest $f(n) = g(n) + h(n)$, where $g(n)$ is the cost from the start to $n$. As long as $h$ never guesses more than the real cost, A* always finds the shortest path.
+\end{enumerate}
+
 \section*{Task 1: Path Planning}
-For Task 1 ...
+In Task 1 the agent has to find the shortest path from a start cell to a goal cell on a 2D grid map without going through obstacles. We used two kinds of maps. The first map has small obstacles spread at random, and the second map also has a large rotated-H obstacle in the middle. We tested all algorithms on both maps and compared the length of the path and the number of expanded nodes. For A* we also looked at the values $h(x)$, $g(x)$ and $f(x)$ of each cell.
+
+\subsection*{Background information}
+All maps are 60$\times$60 cells with about 10\% obstacles (\texttt{percentOfObstacle = 0.9} in the given code), and the start and goal are placed at random. We set the random seed to 1, so all algorithms are tested on the same maps and the results can be repeated. The example plots in Q2 and Q3 come from one map of each kind, and Q4 gives the average over 20 maps.
+
+\medskip
+All algorithms use the same function, \texttt{search()} in \path{lab2_code/Task1/search_algorithm.py}. From each cell the agent can move up, right, down or left, and every move costs 1. The cells that wait to be expanded are kept in a priority queue, and a cell is never expanded twice. The algorithms only differ in which cell they take out of the queue next. The script \path{lab2_code/Task1/path_planning.py} makes the maps, runs the algorithms and saves the plots. In the plots, obstacles are red, the start is black, the goal is white and the path is magenta. The colour of an expanded cell shows the value in the colour bar, and cells that were never expanded stay white.
 
 \begin{tcolorbox}
 \textbf{Q2}: Present your results for Random Search, BFS, and DFS on both map
@@ -47,11 +66,115 @@ representative plots of the paths and the diagnostic values requested in the
 lab description.
 \end{tcolorbox}
 
+\subsection*{Random Search}
+Our random search takes a random cell from the queue each time. When it expands a cell, it adds the free neighbours that it has not seen before, and it remembers from which cell each of them was first reached. When the goal is reached, we get the path by going back through these cells.
+
+\medskip
+On the map with scattered obstacles, random search found a path of 27 steps and expanded 113 nodes (Figure~\ref{fig:random}a), while the shortest path on this map is 21 steps. On the H-shaped map it expanded 3080 nodes, which is almost the whole map, and its path was 212 steps, twice as long as the shortest path of 106 steps (Figure~\ref{fig:random}b). In the 20 test runs on each map type, random search never found the shortest path, because it keeps the first way it found to each cell.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{random_random_order}\caption{Scattered obstacle map}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_random_order}\caption{H-shaped obstacle map}\end{subfigure}
+\caption{Random search, coloured by expansion order.}
+\label{fig:random}
+\end{figure}
+
+\subsection*{Breadth-First Search (BFS)}
+Our BFS takes the oldest cell in the queue first, so the queue works as first in, first out. In this way BFS expands all cells that are 1 step from the start, then all cells that are 2 steps away, and so on. Since every step costs 1, the first time BFS reaches the goal it has used the fewest steps.
+
+\medskip
+On the map with scattered obstacles, BFS found the shortest path of 21 steps, but it expanded 768 nodes. The expanded cells form a diamond around the start, because the cells with the same number of steps from the start are expanded together (Figure~\ref{fig:bfs}a). On the H-shaped map, BFS found the shortest path of 106 steps and expanded 2355 nodes (Figure~\ref{fig:bfs}b). The path has to go around the end of a wall, so BFS has to expand every cell that can be reached in fewer steps. BFS found the shortest path in all 20 runs on both map types, but on the H-shaped maps it expanded more nodes on average than any other method.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{random_bfs_order}\caption{Scattered obstacle map}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_bfs_order}\caption{H-shaped obstacle map}\end{subfigure}
+\caption{BFS, coloured by expansion order.}
+\label{fig:bfs}
+\end{figure}
+
+\subsection*{Depth-First Search (DFS)}
+Our DFS takes the newest cell in the queue first, so the queue works as last in, first out. It keeps going from the cell it just found, and it only goes back to older cells when it gets stuck.
+
+\medskip
+On the map with scattered obstacles, DFS found a path of 407 steps and expanded 439 nodes. The search runs across the map in long lines and back again, and the path follows these lines (Figure~\ref{fig:dfs}a). On the H-shaped map the path was 1098 steps, about ten times longer than the shortest path, and 2205 nodes were expanded (Figure~\ref{fig:dfs}b). DFS found the shortest path in only 1 of the 20 runs on the scattered obstacle maps and never on the H-shaped maps.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{random_dfs_order}\caption{Scattered obstacle map}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_dfs_order}\caption{H-shaped obstacle map}\end{subfigure}
+\caption{DFS, coloured by expansion order.}
+\label{fig:dfs}
+\end{figure}
+
 \begin{tcolorbox}
 \textbf{Q3}: Present your results for Greedy Search and A*. Which heuristics
 have you implemented, including the custom heuristic for the rotated-H map?
 Do the methods find optimal paths? Explain your observations with examples.
 \end{tcolorbox}
+
+\subsection*{Greedy Search}
+Our greedy search takes the cell with the smallest heuristic $h(x)$ first. We used the Manhattan distance $h(x) = |x - x_g| + |y - y_g|$, which is the number of steps to the goal if there were no obstacles. Greedy search does not look at $g(x)$, the number of steps it has already taken.
+
+\medskip
+On the map with scattered obstacles, greedy search only expanded 35 nodes. It walked straight towards the goal, ran into a row of obstacles and had to go around it, so its path was 27 steps instead of 21 (Figure~\ref{fig:greedy}a). On the H-shaped map, it first walked straight to the vertical wall, because that is where $h$ is smallest, and it spread along the wall before it found the way around (Figure~\ref{fig:greedy}b). It expanded 1088 nodes and found a path of 110 steps, while the shortest path is 106. In the 20 runs, greedy search found the shortest path 7 times on the scattered obstacle maps and only 4 times on the H-shaped maps.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{random_greedy_manhattan_order}\caption{Scattered obstacle map}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_greedy_manhattan_order}\caption{H-shaped obstacle map}\end{subfigure}
+\caption{Greedy search with the Manhattan distance, coloured by expansion order.}
+\label{fig:greedy}
+\end{figure}
+
+\subsection*{A* Search}
+Our A* takes the cell with the smallest $f(x) = g(x) + h(x)$ first. When two cells have the same $f$, it takes the one with the smaller $h$, which is closer to the goal. We tested A* with two heuristics, the Euclidean distance $\sqrt{(x - x_g)^2 + (y - y_g)^2}$ and the Manhattan distance. The agent cannot move diagonally, so neither of them guesses more than the real number of steps, and A* finds the shortest path with both.
+
+\medskip
+On the map with scattered obstacles, A* found the shortest path of 21 steps with both heuristics. With the Euclidean distance it expanded 82 nodes, and with the Manhattan distance only 44 nodes (Figures~\ref{fig:astar}a and \ref{fig:astar}b). The Manhattan distance works better because, without obstacles, it is the real number of steps to the goal. The Euclidean distance is shorter than that, so more cells look good enough to be expanded.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{random_a_euclidean_order}\caption{Euclidean, scattered obstacle map}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{random_a_manhattan_order}\caption{Manhattan, scattered obstacle map}\end{subfigure}
+
+\medskip
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_a_euclidean_order}\caption{Euclidean, H-shaped obstacle map}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_a_manhattan_order}\caption{Manhattan, H-shaped obstacle map}\end{subfigure}
+\caption{A* with the Euclidean and the Manhattan distance, coloured by expansion order.}
+\label{fig:astar}
+\end{figure}
+
+\medskip
+On the H-shaped map, A* also found the shortest path of 106 steps with both heuristics, but it expanded 1764 nodes with Euclidean and 1298 nodes with Manhattan (Figures~\ref{fig:astar}c and \ref{fig:astar}d). Figure~\ref{fig:astar-h} shows the values $h(x)$, $g(x)$ and $f(x)$ for A* with Manhattan on this map. The Manhattan distance does not know about the wall, so the cells next to the vertical wall get a small $h$ and look close to the goal. Their $f$ is as low as 38, while the real path is 106 steps, so A* expands almost the whole left part of the H before it goes around the wall. In the 20 runs, A* found the shortest path every time with both heuristics on both map types.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.32\linewidth}\includegraphics[width=\linewidth]{hmap_a_manhattan_h}\caption{$h(x)$}\end{subfigure}
+\begin{subfigure}{0.32\linewidth}\includegraphics[width=\linewidth]{hmap_a_manhattan_g}\caption{$g(x)$}\end{subfigure}
+\begin{subfigure}{0.32\linewidth}\includegraphics[width=\linewidth]{hmap_a_manhattan_f}\caption{$f(x) = g(x) + h(x)$}\end{subfigure}
+\caption{A* with the Manhattan distance on the H-shaped obstacle map.}
+\label{fig:astar-h}
+\end{figure}
+
+\subsection*{A* Search with our own heuristic}
+For the H-shaped map we made our own heuristic that knows about the wall. The vertical wall splits the area between the two horizontal walls into a left part and a right part. To get from the start in the left part to the goal in the right part, the path first has to leave the left part around the left end of a horizontal wall. Then it passes the vertical wall above or below the H, and last it enters the right part around the right end of a horizontal wall. Our heuristic counts the fewest steps needed for this way around. It adds the fewest sideways steps to the fewest up and down steps, and it takes the cheaper of going above or below the H. We do not know which wall end the path will use, so on each side we take the end closest to the vertical wall. In this way the heuristic never guesses too much, and A* still finds the shortest path. When a cell does not need to go around the wall, for example when it is already on the same side as the goal, the heuristic is the normal Manhattan distance. The rows of the horizontal walls and the column of the vertical wall come from \texttt{generateMap2d\_obstacle()}, and we find the ends of the horizontal walls by following the wall cells in the map.
+
+\medskip
+At the start of the example map, the Manhattan distance guesses 38 steps, our heuristic guesses 98 steps, and the real path is 106 steps. With our heuristic, $h$ gets smaller towards the end of the wall and not towards the vertical wall, so A* goes straight for the way around (Figure~\ref{fig:own}b). Because the guess is now close to the real cost, $f$ of every expanded cell is between 98 and 106 (Figure~\ref{fig:own}d), while with Manhattan it starts as low as 38. It expanded 580 nodes, less than half of the 1298 nodes with Manhattan, and it still found the shortest path of 106 steps. In the 20 runs it found the shortest path every time and expanded 62\% fewer nodes than A* with Manhattan.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_a_h_map_heuristic_order}\caption{Expansion order}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_a_h_map_heuristic_h}\caption{$h(x)$}\end{subfigure}
+
+\medskip
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_a_h_map_heuristic_g}\caption{$g(x)$}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=\linewidth]{hmap_a_h_map_heuristic_f}\caption{$f(x) = g(x) + h(x)$}\end{subfigure}
+\caption{A* with our own heuristic on the H-shaped obstacle map.}
+\label{fig:own}
+\end{figure}
 
 \begin{tcolorbox}
 \textbf{Q4}: Compare the algorithms over repeated trials (for example, 20)
@@ -60,32 +183,87 @@ of trials. Present results for the two map types separately, and add rows for
 the heuristic variants already tested in the lab.
 \end{tcolorbox}
 
+We ran every algorithm on 20 maps of each type, with the settings from the background information. A map where BFS finds no path would be replaced, but this did not happen here, and all algorithms found a path on all maps. A run counts as optimal when its path is as short as the BFS path on the same map. The time is only the search, measured in Python 3.11.
+
 \begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\linewidth}{Y C{1.9cm} C{1.8cm} C{2.1cm} C{2cm}}
+\begin{tabularx}{\linewidth}{Y C{2.4cm} C{2.2cm} C{2.1cm} C{1.6cm}}
 \toprule
-Search algorithm & Nodes expanded & Path length (moves) & Time (s) & Optimal runs \\
+Search algorithm & Nodes expanded & Path length (moves) & Time (ms) & Optimal runs \\
 \midrule
-Random & \ldots & \ldots & \ldots & \ldots \\
-BFS & \ldots & \ldots & \ldots & \ldots \\
-DFS & \ldots & \ldots & \ldots & \ldots \\
-Greedy & \ldots & \ldots & \ldots & \ldots \\
-A* & \ldots & \ldots & \ldots & \ldots \\
-\ldots & \ldots & \ldots & \ldots & \ldots \\
+Random & $1515.2 \pm 992.0$ & $101.0 \pm 44.6$ & $2.89 \pm 1.86$ & 0/20 \\
+BFS & $1509.6 \pm 994.5$ & $37.9 \pm 21.1$ & $2.47 \pm 1.64$ & 20/20 \\
+DFS & $1534.8 \pm 825.3$ & $800.6 \pm 408.7$ & $3.11 \pm 1.53$ & 1/20 \\
+Greedy (Manhattan) & $42.2 \pm 23.0$ & $39.9 \pm 22.4$ & $0.14 \pm 0.06$ & 7/20 \\
+A* (Euclidean) & $473.8 \pm 564.8$ & $37.9 \pm 21.1$ & $0.93 \pm 1.07$ & 20/20 \\
+A* (Manhattan) & $62.6 \pm 47.8$ & $37.9 \pm 21.1$ & $0.18 \pm 0.14$ & 20/20 \\
 \bottomrule
 \end{tabularx}
-\caption{Performance comparison (Path Planning): [map type and settings].}
+\caption{Performance comparison (Path Planning), scattered obstacle map with 60$\times$60 cells and 10\% obstacles, 20 trials, mean $\pm$ standard deviation.}
 \label{tab:path-comparison}
 \end{table}
 
-Report repeated measurements as mean $\pm$ standard deviation. Path length
-is the number of moves; average it over successful runs only. ``Optimal runs''
-is the number of runs returning a shortest path, out of the solvable trials.
-State failures separately. Time refers to the search, excluding plotting and
-map generation.
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{Y C{2.4cm} C{2.2cm} C{2.1cm} C{1.6cm}}
+\toprule
+Search algorithm & Nodes expanded & Path length (moves) & Time (ms) & Optimal runs \\
+\midrule
+Random & $1945.7 \pm 516.6$ & $193.1 \pm 41.4$ & $3.68 \pm 0.90$ & 0/20 \\
+BFS & $2483.3 \pm 310.4$ & $96.2 \pm 11.7$ & $4.16 \pm 0.60$ & 20/20 \\
+DFS & $1510.4 \pm 737.7$ & $788.2 \pm 307.0$ & $3.04 \pm 1.45$ & 0/20 \\
+Greedy (Manhattan) & $885.3 \pm 332.5$ & $116.7 \pm 32.6$ & $1.54 \pm 0.55$ & 4/20 \\
+A* (Euclidean) & $1708.8 \pm 356.5$ & $96.2 \pm 11.7$ & $3.30 \pm 0.68$ & 20/20 \\
+A* (Manhattan) & $1270.3 \pm 349.9$ & $96.2 \pm 11.7$ & $2.62 \pm 0.72$ & 20/20 \\
+A* (our heuristic) & $485.6 \pm 228.1$ & $96.2 \pm 11.7$ & $1.38 \pm 0.58$ & 20/20 \\
+\bottomrule
+\end{tabularx}
+\caption{Performance comparison (Path Planning), H-shaped obstacle map with 60$\times$60 cells and 10\% obstacles, 20 trials, mean $\pm$ standard deviation.}
+\label{tab:path-comparison-h}
+\end{table}
+
+The results in Tables~\ref{tab:path-comparison} and \ref{tab:path-comparison-h} show how the algorithms differ.
+
+\begin{itemize}
+\item \textbf{Random search} found a path on every map, but never the shortest one. Its paths were on average 2.7 times longer than the shortest path on the scattered obstacle maps and 2 times longer on the H-shaped maps.
+\item \textbf{BFS} always found the shortest path, but it expanded many nodes, about 1500 on the scattered obstacle maps and almost 2500 on the H-shaped maps.
+\item \textbf{DFS} also found a path every time, but the path was about 21 times longer than the shortest path on the scattered obstacle maps and 8 times longer on the H-shaped maps.
+\item \textbf{Greedy search} was the fastest method on the scattered obstacle maps, with only 42.2 expanded nodes on average, but it found the shortest path in only 7 of 20 runs. On the H-shaped maps it found it in only 4 runs, and its paths were about 20\% too long.
+\item \textbf{A* with the Euclidean distance} always found the shortest path. It expanded far fewer nodes than BFS on the scattered obstacle maps, but still 7.6 times more than A* with the Manhattan distance.
+\item \textbf{A* with the Manhattan distance} always found the shortest path and expanded 24 times fewer nodes than BFS on the scattered obstacle maps. On the H-shaped maps it expanded 1270.3 nodes, about half of BFS, because the wall makes its guess much too low.
+\item \textbf{A* with our own heuristic} always found the shortest path on the H-shaped maps and expanded only 485.6 nodes on average. This is 62\% fewer than A* with the Manhattan distance, and it was also the fastest of the methods that always found the shortest path.
+\end{itemize}
+
+The standard deviations are large because the distance between the start and the goal changes a lot from map to map.
+
+\medskip
+We also tried scattered obstacle maps of other sizes and with more obstacles (Table~\ref{tab:path-sizes}). BFS, random search and DFS expand more nodes when the map gets bigger, while A* with the Manhattan distance stays low. With 30\% obstacles, two maps had no path and were replaced. The Manhattan distance is then a worse guess, because the path has to go around more obstacles, so A* expanded 138.6 nodes instead of 62.6. It still found the shortest path in every run.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lcccc}
+\toprule
+Search algorithm & 30$\times$30, 10\% & 60$\times$60, 10\% & 100$\times$100, 10\% & 60$\times$60, 30\% \\
+\midrule
+Random & 416.8 & 1515.2 & 4023.3 & 1172.5 \\
+BFS & 293.8 & 1509.6 & 4145.8 & 1096.0 \\
+DFS & 387.8 & 1534.8 & 5165.6 & 1278.2 \\
+Greedy (Manhattan) & 17.7 & 42.2 & 74.7 & 77.5 \\
+A* (Euclidean) & 78.0 & 473.8 & 1552.7 & 326.5 \\
+A* (Manhattan) & 20.4 & 62.6 & 138.8 & 138.6 \\
+\bottomrule
+\end{tabular}
+\caption{Average number of expanded nodes on scattered obstacle maps with different sizes and amounts of obstacles, 20 trials each.}
+\label{tab:path-sizes}
+\end{table}
 
 \section*{Task 2: Poker Bidding}
 
@@ -98,12 +276,24 @@ nodes were expanded?
 \textit{Task 2a:} What is the total number of states before the
 fifth hand?
 \end{tcolorbox}
+Both BFS and DFS found a valid winning sequence ($>$500 coins within 4 hands). BFS expanded 78,205 nodes and found a 13-action path ending at 505 coins (gain 105), while DFS expanded only 180 nodes and found a 14-action path ending at 515 coins (gain 115).
+
+\vspace{0.5em}
+
+As in BFS searches level by level, so it checks many early branches before reaching a win. DFS dives down one branch at a time, hitting a winning path early, though it calls and loses 5 coins on each of the first two hands before winning on hands 3 and 4.
+
+\vspace{0.5em}
+
+Task 2a: There are 5,651,521 states before the fifth hand (including the start state, up to four completed hands). This counts unique states using memoization so repeated states are not recounted, cutting off once four hands reach a showdown.
 
 \begin{tcolorbox}
 \textbf{Q6} \textit{(Task 2c)}: Briefly describe your evaluation
 function. How many nodes were expanded using it? Is the solution optimal?
 If discussing optimality, state the criterion used.
 \end{tcolorbox}
+Our heuristic estimates the remaining moves needed above 500 coins as (501 - value) / 25 (clamped at 0), where value is the agent's stack plus the pot if in BIDDING with a stronger hand than the opponent. Greedy search expanded 19 nodes and A* expanded 9,501 nodes, both returning a 13-action solution ending at 505 coins.
+
+Dividing by 25 assumes at most about 25 coins gained per move. The 13-action result is optimal by fewest actions (matching BFS), though the heuristic is not admissible so A* is not guaranteed to be optimal in general; it is not optimal by maximum profit, since DFS reached 515 coins.
 
 \begin{tcolorbox}
 \textbf{Q7}: Compare BFS and DFS using Table~\ref{tab:poker-comparison} and
@@ -120,25 +310,29 @@ Task 2c.
 \toprule
 Search algorithm & Success? & Nodes expanded & Completed hands & Total bets \\
 \midrule
-BFS & \ldots & \ldots & \ldots & \ldots \\
-DFS & \ldots & \ldots & \ldots & \ldots \\
-\ldots & \ldots & \ldots & \ldots & \ldots \\
+BFS & Yes & 78205 & 4 & 10 \\
+DFS & Yes & 180 & 4 & 9 \\
+Greedy (heuristic) & Yes & 19 & 4 & 9\\
+A* (heuristic) & Yes & 9501 & 4 & 9\\
 \bottomrule
 \end{tabularx}
 \caption{Performance comparison (Poker Bidding).}
 \label{tab:poker-comparison}
 \end{table}
-
-Success is Yes/No according to the lab's winning objective.
-Expanded nodes refer to the search. Hands and bets refer to the returned
-successful sequence; use a dash if none is found. Total bets counts betting
-actions by both players across all hands in that sequence, excluding calls
-and folds. The supplied bidding counter resets after each hand.
+All four methods succeeded within 4 hands, with BFS expanding 78,205 nodes to find a 13-action (9-bet) solution and DFS expanding only 180 nodes for a 14-action (10-bet) solution with a higher final stack (515). Guiding the search with hand strength and pot size avoids exploring unpromising branches that uninformed BFS has to cover, cutting expansions down to 19 in Greedy and 9,501 in A* while still finding the 13-action (9-bet) solution.
 
 \section*{Contribution}
-Explain who worked on which parts.
+Hieu did Task 1. This includes the search function with random search, BFS, DFS, greedy search and A*, our heuristic for the rotated-H map, the experiments, the plots and the Task 1 part of this report.
+
+\vspace{0.5em}
+
+Task 2 (Poker Bidding), Ponny Joseph set up the game environment with fixed actions and hands, handled edge cases in the game transitions, and wrote the memoized state counter to check the state space before the fifth hand. Ponny Joseph also implemented BFS, DFS, Greedy search, and A* with a custom heuristic based on hand strength, pot size, and the remaining coins needed above 500. Finally, Ponny Joseph ran all the experiments, verified the action sequences and node counts, and wrote the report answers and comparison table.
 
 \section*{Conclusion}
-Add your reflections and conclusions about the lab.
+Task 1 showed how much the choice of algorithm and heuristic matters. BFS always finds the shortest path but searches a large part of the map. Random search and DFS find a path, but almost never the shortest one. Greedy search is fast but often misses the shortest path, most of all when a wall is in the way. A* always found the shortest path and expanded far fewer cells than BFS. Manhattan works better than Euclidean on a grid where the agent can only move in four directions. On the rotated-H map, a heuristic that knows about the wall cut the number of expanded cells by 62\% and still gave the shortest path.
+
+\vspace{0.5em}
+
+For Poker Bidding, all four search algorithms managed to get over 500 coins within four hands, though each behaved differently. BFS checked a huge number of nodes to find a 13-action path (505 coins), while DFS checked very few nodes and found a 14-action path with a higher final stack (515 coins). Overall, this task showed how much the choice of search strategy and a good heuristic affects performance, since adding our heuristic helped Greedy and A* check far fewer nodes while still finding the same 13-action path.
 
 \end{document}

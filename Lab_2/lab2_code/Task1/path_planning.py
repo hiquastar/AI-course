@@ -204,13 +204,14 @@ def plotMap(map2d_, path_, title_ ='', *, vmin=None, vmax=None,
 # =====================================================================
 # Task 1: run every search algorithm, plot examples and compare them.
 # Run:  python path_planning.py
-# Plots are saved in figures/ and the tables in results_task1.txt.
+# Plots are saved in Lab_2/figures/ (next to the report) and the tables in
+# results_task1.txt.
 # =====================================================================
 
 TRIALS = 20
 SEED = 1
 START, GOAL, FREE = -2, -3, 0
-FIG_DIR = Path(__file__).parent / "figures"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures"  # Lab_2/figures
 RESULTS_FILE = Path(__file__).parent / "results_task1.txt"
 results_lines = []
 
@@ -279,8 +280,8 @@ def save_plot(grid, path, values, title, label, filename):
     plt.close("all")
 
 
-def example_plots(grid, info, tag):
-    """Expansion order for every method, plus h, g and f for every A* run."""
+def example_plots(grid, info, tag, value_plots=()):
+    """Expansion order for every method, plus h, g and f for the methods in value_plots."""
     goal = find_cell(grid, GOAL)
     for name, (method, heuristic) in get_methods(grid, info).items():
         path, expanded, g, _ = run(grid, method, heuristic)
@@ -289,7 +290,7 @@ def example_plots(grid, info, tag):
         save_plot(grid, path, expanded,
                   f"{name}: {len(expanded)} expanded, {len(path) - 1} moves",
                   "expansion order", f"{tag}_{slug}_order.png")
-        if method != "astar":
+        if name not in value_plots:
             continue
         h = {cell: heuristic(cell, goal) for cell in expanded}
         g = {cell: g[cell] for cell in expanded}
@@ -351,12 +352,12 @@ def task1():
 
     # Example plots, one 60x60 map of each type with 10 % obstacles
     percentOfObstacle = 0.9
-    log("\nExample maps used for the plots in figures/")
+    log("\nExample maps used for the plots in Lab_2/figures/")
     grid, info, _, _ = solvable_map(random_map, [60, 60])
     example_plots(grid, info, "random")
     grid, info, _, _ = solvable_map(h_map, [60, 60])
     log(f"H map: ytop={info[0]}, ybot={info[1]}, wall x={info[2]}")
-    example_plots(grid, info, "hmap")
+    example_plots(grid, info, "hmap", ("A* (Manhattan)", "A* (H-map heuristic)"))
 
     RESULTS_FILE.write_text("\n".join(results_lines) + "\n", encoding="utf-8")
     print(f"\nSaved {RESULTS_FILE.name} and the plots in {FIG_DIR}")
