@@ -1,9 +1,5 @@
-# LaTeX build output: the PDF and helper files go to view/ (see .vscode/settings.json)
-view/
 
 # Local editor settings
 .vscode/
 
-# Python cache and Task 1 test runs (the report's results are in report_results/)
-__pycache__/
-test_results/
+
