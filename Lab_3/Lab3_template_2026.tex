@@ -1,0 +1,114 @@
+\documentclass{article}
+\usepackage[left=3cm, right=3cm, top=2cm]{geometry}
+
+\usepackage{booktabs}
+\usepackage[utf8]{inputenc}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage[obeyspaces]{url}
+\usepackage{tabularx,array}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning, arrows}
+
+\title{Artificial Intelligence Laboratory 3: Reinforcement Learning \\ DT8042 HT26, Halmstad University}
+\author{Firstname Lastname, \{firstname.lastname\}@hh.se, \{programme\}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Introduction}
+
+\begin{tcolorbox}
+\textbf{Q1}: What is the learning objective of this lab?
+Please phrase it in your own words.
+\end{tcolorbox}
+
+\section*{Task 1}
+
+\begin{tcolorbox}
+\textbf{Q2}: List and describe below what concepts and variables
+were involved in creating the environment.
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Q3}: Illustrate the given and the two environments
+you created.
+\end{tcolorbox}
+
+\section*{Task 2}
+
+\begin{tcolorbox}
+\textbf{Q4}: Please include/write the pseudo-code of your
+Policy Iteration and TD-learning implementation.
+\end{tcolorbox}
+
+\section*{Task 3}
+
+Present and discuss your experimental results for each of the
+three grids, as described in the lab description.
+
+\begin{tcolorbox}
+\textbf{Q5}: Compare value and policy iterations in terms of
+convergence time. Relate it to computational complexity,
+current implementation, and number of iterations needed.
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Q6}: How are optimal policies changed with immediate
+reward values? Show some examples (similar to Figure 17.2b
+in AIMA).
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Q7}: Compare TD-Learning and Q-Learning results with
+each other. Also with value and policy iterations. Remember
+that value and policy iteration solve Markov Decision Processes
+where we know the model (T and Rewards). TD-Learning and
+Q-Learning are (passive and active, respectively) Reinforcement
+Learning methods that don't have the model but use data from
+simulations. Data are simulated from the model we know, but
+the model is not used in TD or Q-Learning.
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Q8}: Investigate the effects of different epsilon and
+alpha values and discuss how these parameters are updated
+between episodes.
+\end{tcolorbox}
+
+\begin{tcolorbox}
+\textbf{Q9}: Investigate the effect of the number of episodes
+on the results of TD-learning and Q-learning.
+\end{tcolorbox}
+
+\section*{Task 4 (Extra Credits)}
+
+Complete this section only if you have completed Task 4.
+
+\begin{tcolorbox}
+\textbf{Q10}: Describe how the environment is created in this
+task, including the additional movements and their transition
+probabilities. Present and discuss your results from repeating
+the experiments described in Task 3.
+\end{tcolorbox}
+
+\section*{Contribution}
+Explain who worked on which parts.
+
+\section*{Conclusion}
+Add your reflections and conclusions about the lab.
+
+\end{document}
