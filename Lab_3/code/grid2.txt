@@ -1,0 +1,8 @@
+6 5 # width height
+0.2 # noise
+-0.04 # immediate rewards (for all non-terminal states)
+T 5 0 1 # Terminal state (x,y,reward)
+T 5 1 -1 # Terminal state (x,y,reward)
+W 2 1 # Wall (x,y)
+W 2 2 # Wall (x,y)
+W 2 3 # Wall (x,y)
