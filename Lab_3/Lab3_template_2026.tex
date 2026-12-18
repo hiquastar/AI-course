@@ -19,8 +19,12 @@
 }
 \usepackage{graphicx}
 \usepackage{subcaption}
+\usepackage{float}
+\usepackage{amsmath}
 \usepackage{tikz}
 \usetikzlibrary{automata, positioning, arrows}
+
+\graphicspath{{figures/}}
 
 \title{Artificial Intelligence Laboratory 3: Reinforcement Learning \\ DT8042 HT26, Halmstad University}
 \author{Firstname Lastname, \{firstname.lastname\}@hh.se, \{programme\}}
@@ -57,20 +61,67 @@ Policy Iteration and TD-learning implementation.
 
 \section*{Task 3}
 
-Present and discuss your experimental results for each of the
-three grids, as described in the lab description.
-
 \begin{tcolorbox}
 \textbf{Q5}: Compare value and policy iterations in terms of
 convergence time. Relate it to computational complexity,
 current implementation, and number of iterations needed.
 \end{tcolorbox}
 
+Table~\ref{tab:vipi} shows the result for $\gamma=1$. One VI iteration is a sweep over all states, and VI stops when the summed change of $V$ is below $10^{-10}$. One PI iteration is a policy evaluation followed by a policy improvement, and PI stops when the policy does not change. The times are the median of 5 runs.
+
+\begin{table}[H]
+\centering
+\caption{Convergence of value iteration (VI) and policy iteration (PI).}
+\label{tab:vipi}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{VI} & \multicolumn{3}{c}{PI} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Grid & $N$ & Iterations & ms & ms/iter. & Iterations & ms & ms/iter. & $\max|V_{VI}-V_{PI}|$ \\
+\midrule
+grid1 & 12 & 29 & 1.21 & 0.042 & 4 & 0.12 & 0.031 & $1.4\cdot10^{-11}$ \\
+grid2 & 30 & 46 & 5.22 & 0.113 & 4 & 0.16 & 0.040 & $1.2\cdot10^{-11}$ \\
+grid3 & 48 & 26 & 4.60 & 0.177 & 6 & 0.32 & 0.054 & $4.7\cdot10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both methods find the same values, but PI is 10 to 33 times faster here. There are three reasons to consider:
+
+\begin{itemize}
+\item \textbf{Number of iterations.} PI needs only 4--6 iterations, because there is a finite number of policies and each improvement changes many states at once. VI needs 26--46 sweeps, because the values only approach $V^*$ gradually. The number of sweeps also depends on the stopping threshold: with $10^{-2}$ instead of $10^{-10}$, VI needs 12, 16 and 15 sweeps on grid1, grid2 and grid3. The number of states alone does not decide it, since grid2 needs more sweeps than the larger grid3. Grid3 has less noise (0.1 instead of 0.2), which probably makes the values settle faster.
+\item \textbf{Computational complexity.} With our full transition matrix, one VI sweep costs $O(N^2A)$, where $A$ is the number of actions. One PI iteration costs $O(N^3)$ to solve the linear equations for $V$, plus $O(N^2A)$ for the improvement. In theory one PI iteration is therefore more expensive, and this would matter for a large $N$.
+\item \textbf{Current implementation.} In our measurements one PI iteration is actually cheaper than one VI sweep. The given VI uses Python loops over states and actions, while our PI uses NumPy for both the linear equations and the improvement. With at most 48 states the $N^3$ term is very small. A part of the speed-up therefore comes from the implementation and not from the algorithm.
+\end{itemize}
+
+With $\gamma=1$, PI also needs a suitable start policy. A policy that never reaches a terminal state gives equations without a solution. We therefore start from the greedy policy for the values of the random policy.
+
 \begin{tcolorbox}
 \textbf{Q6}: How are optimal policies changed with immediate
 reward values? Show some examples (similar to Figure 17.2b
 in AIMA).
 \end{tcolorbox}
+
+We changed the immediate reward $r$ of all non-terminal states and ran VI again. We used $\gamma=1$ for $r<0$ and $\gamma=0.99$ for $r=0.1$, since the values would otherwise grow forever. Figure~\ref{fig:reward} shows the policies. Below, $(x,y)$ is the column and row, counted from 0 in the top left corner.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{3b_grid1}
+\includegraphics[width=\linewidth]{3b_grid2}
+\includegraphics[width=\linewidth]{3b_grid3}
+\caption{Optimal policies for different immediate rewards $r$ on the three grids.}
+\label{fig:reward}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{$r=-2$:} Every step costs more than the $-1$ terminal, so the agent leaves the grid as fast as possible. Several states next to a $-1$ terminal go straight into it, for example $(2,1)$ in grid1, $(4,1)$ in grid2 and $(6,2)$ in grid3.
+\item \textbf{$r=-0.4$:} The agent mostly goes for $+1$, but takes short and risky paths. In grid1, $(1,2)$ goes right and then up past the $-1$. In grid3 the states beside the lower $-1$, such as $(3,4)$, are far from $+1$ and still choose to end in $-1$.
+\item \textbf{$r=-0.04$:} Steps are cheap, so the agent accepts a longer and safer way. In grid1, $(1,2)$ now goes left around the wall instead. In grid3 no state walks into a $-1$ on purpose any more.
+\item \textbf{$r=-0.01$:} The agent avoids nearly all risk. In grid1, $(2,1)$ walks into the wall and $(3,2)$ walks into the bottom border, because these actions can never slip into $-1$. In grid3, the states $(4,2)$, $(5,2)$ and $(6,2)$ turn left, away from $-1$. Grid2 already had such a safe policy at $r=-0.04$, so it does not change.
+\item \textbf{$r=0.1$:} Every step gives a reward, so the agent stays in the grid and avoids both $+1$ and $-1$. Many actions are then equally good, and the arrows in states far from the terminals are not important.
+\end{itemize}
+
+The grid1 policies follow the same pattern as Figure 17.2b in AIMA.
 
 \begin{tcolorbox}
 \textbf{Q7}: Compare TD-Learning and Q-Learning results with
@@ -83,20 +134,128 @@ simulations. Data are simulated from the model we know, but
 the model is not used in TD or Q-Learning.
 \end{tcolorbox}
 
+We used 20000 episodes with the given start values $\alpha=0.9$ and $\epsilon=0.5$, $\gamma=1$, and one random seed. TD-learning is passive and needs a policy to follow, so we tested two: the optimal policy from VI, and a random policy. The errors in Table~\ref{tab:tdq} are $|V-V^*|$ over all normal states, where $V^*$ comes from VI. An action counts as optimal if it is as good as the best action under $V^*$.
+
+\begin{table}[H]
+\centering
+\caption{TD-learning and Q-learning compared with VI and PI after 20000 episodes. $V^{rand}$ is the exact value of the random policy.}
+\label{tab:tdq}
+\begin{tabular}{llrrrr}
+\toprule
+Grid & Method & Mean error & Max error & Optimal actions & Time (s) \\
+\midrule
+grid1 & PI & 0.000 & 0.000 & 100\% & $<0.01$ \\
+ & TD, optimal policy & 0.043 & 0.195 & -- & 0.52 \\
+ & TD, random policy & 1.723 & 2.264 & -- & 2.41 \\
+ & TD, random policy, against $V^{rand}$ & 0.150 & 0.429 & -- & 2.41 \\
+ & Q-learning & 0.065 & 0.118 & 89\% & 0.95 \\
+\midrule
+grid2 & PI & 0.000 & 0.000 & 100\% & $<0.01$ \\
+ & TD, optimal policy & 0.010 & 0.025 & -- & 0.75 \\
+ & TD, random policy & 4.330 & 6.034 & -- & 8.78 \\
+ & TD, random policy, against $V^{rand}$ & 0.130 & 0.504 & -- & 8.78 \\
+ & Q-learning & 0.012 & 0.090 & 80\% & 1.23 \\
+\midrule
+grid3 & PI & 0.000 & 0.000 & 100\% & $<0.01$ \\
+ & TD, optimal policy & 0.013 & 0.080 & -- & 0.70 \\
+ & TD, random policy & 3.160 & 4.700 & -- & 5.12 \\
+ & TD, random policy, against $V^{rand}$ & 0.150 & 0.446 & -- & 5.12 \\
+ & Q-learning & 0.040 & 0.162 & 87\% & 1.21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{3c_grid1}
+\includegraphics[width=0.62\linewidth]{3c_grid2}
+\includegraphics[width=0.62\linewidth]{3c_grid3}
+\caption{Policies from value iteration (left) and Q-learning (right).}
+\label{fig:qpolicy}
+\end{figure}
+
+\textbf{TD-learning} learns the value of the policy it follows. With the optimal policy it comes close to $V^*$. With the random policy it is far from $V^*$, but much closer to $V^{rand}$. This is the correct behaviour, because TD evaluates a policy and does not improve it. The random policy also takes longer, since the agent wanders around before it reaches a terminal state.
+
+\textbf{Q-learning} does not need a policy. It chooses its own actions and finds a good policy itself, with 80--89\% optimal actions. Its mean error is a little larger than for TD with the optimal policy on all three grids, but TD was given the solution in advance and Q-learning has to learn the value of every action. In grid3, four of the five wrong actions are close to the upper $-1$ terminal (Figure~\ref{fig:qpolicy}). There, Q-learning prefers to move away from $-1$, while VI takes the shorter way past it. Bad outcomes have a large effect on $Q$ when $\alpha$ is large, and actions that look bad are then chosen less often and corrected slowly.
+
+\textbf{VI and PI} are exact and take only a few milliseconds, but they need $T$ and the rewards. TD-learning and Q-learning only see simulated steps, so they need many episodes and their results contain random errors. They are useful when the model is not known.
+
 \begin{tcolorbox}
 \textbf{Q8}: Investigate the effects of different epsilon and
 alpha values and discuss how these parameters are updated
 between episodes.
 \end{tcolorbox}
 
+\textbf{Start values.} Figure~\ref{fig:epsalpha} shows Q-learning for 16 combinations of start values, with 5000 episodes and the mean of 3 random seeds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{3d_grid1}
+\includegraphics[width=0.72\linewidth]{3d_grid2}
+\includegraphics[width=0.72\linewidth]{3d_grid3}
+\caption{Q-learning with different start values of $\epsilon$ and $\alpha$: mean error (left) and optimal actions (right).}
+\label{fig:epsalpha}
+\end{figure}
+
+The learning rate $\alpha$ has a clear effect. A large $\alpha$ lets the last random outcome replace most of the old value, so the values keep jumping. A small $\alpha$ averages over many outcomes. The error is therefore lowest for $\alpha=0.05$ or $0.2$ in every row. TD-learning shows the same on all grids (Table~\ref{tab:tdalpha}). A small $\alpha$ learns slowly, but 5000 episodes are enough for these small grids.
+
+\begin{table}[H]
+\centering
+\caption{Mean error of TD-learning with the optimal policy, 5000 episodes, mean of 3 seeds.}
+\label{tab:tdalpha}
+\begin{tabular}{lrrrr}
+\toprule
+Grid & $\alpha=0.05$ & $\alpha=0.2$ & $\alpha=0.5$ & $\alpha=0.9$ \\
+\midrule
+grid1 & 0.027 & 0.049 & 0.058 & 0.074 \\
+grid2 & 0.006 & 0.012 & 0.021 & 0.032 \\
+grid3 & 0.013 & 0.019 & 0.030 & 0.046 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The exploration rate $\epsilon$ has a weaker effect. A large $\epsilon$ means more random actions, so more state-action pairs are tested, but the episodes get longer. With $\alpha=0.05$, the error on grid1 and grid2 is lowest for $\epsilon=0.9$, but in general we do not see a clear trend. One reason is that every episode starts in a random state, which already gives much exploration. The share of optimal actions varies a lot between neighbouring settings, so 3 seeds are not enough to rank them.
+
+\textbf{Update between episodes.} In the given code, both parameters are multiplied by 0.9999 after every episode. After 5000 episodes they still have 61\% of their start value, and after 20000 episodes 13.5\%. A start value of $\alpha=0.9$ therefore ends at 0.12. Table~\ref{tab:decay} compares other factors, used for both parameters.
+
+\begin{table}[H]
+\centering
+\caption{Q-learning with different decay factors: mean error / optimal actions. 20000 episodes, start values $\alpha=0.9$ and $\epsilon=0.5$, mean of 3 seeds.}
+\label{tab:decay}
+\begin{tabular}{lrrrr}
+\toprule
+Grid & 1.0 (no decay) & 0.9999 (given) & 0.9995 & 0.999 \\
+\midrule
+grid1 & 0.081 / 52\% & 0.040 / 81\% & 0.023 / 89\% & 0.018 / 93\% \\
+grid2 & 0.045 / 64\% & 0.008 / 85\% & 0.003 / 88\% & 0.004 / 89\% \\
+grid3 & 0.041 / 74\% & 0.048 / 82\% & 0.019 / 85\% & 0.046 / 84\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without decay the policy is worst on all grids, because the values never settle. With decay the agent first explores and learns fast, and later uses what it has learned and averages out the noise. Too fast decay is also a risk: with 0.999 the learning has almost stopped after 5000 episodes, and errors that are left at that point stay. This may be why 0.999 is worse than 0.9995 on grid3. The factor 0.9995 gave a lower error than the given 0.9999 on all three grids.
+
 \begin{tcolorbox}
 \textbf{Q9}: Investigate the effect of the number of episodes
 on the results of TD-learning and Q-learning.
 \end{tcolorbox}
 
-\section*{Task 4 (Extra Credits)}
+We used the given start values $\alpha=0.9$ and $\epsilon=0.5$ with decay 0.9999, and took the mean of 3 seeds. TD-learning follows the optimal policy.
 
-Complete this section only if you have completed Task 4.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{3e_episodes}
+\caption{Mean error of TD-learning and Q-learning, and optimal actions of Q-learning, for 50 to 20000 episodes. The episode and error axes are logarithmic.}
+\label{fig:episodes}
+\end{figure}
+
+For \textbf{TD-learning}, the error after 20000 episodes is clearly lower than after 50: from 0.134 to 0.036 on grid1, 0.157 to 0.009 on grid2 and 0.204 to 0.014 on grid3. On grid1 there is no improvement before 5000 episodes. The reason is that more episodes help in two ways: the agent sees more data, and $\alpha$ has more time to decrease. After 1000 episodes $\alpha$ is still 0.81, so the values still jump even though every state has been visited many times.
+
+For \textbf{Q-learning}, the improvement is less regular. From 50 to 20000 episodes the share of optimal actions goes from 59\% to 81\% on grid1, 75\% to 85\% on grid2 and 62\% to 82\% on grid3. The error on grid3 falls quickly from 0.347 to 0.058 in the first 200 episodes, but then stays around 0.04--0.05. On grid1 the policy is better after 5000 episodes (89\%) than after 20000 (81\%). We think this is random variation between the few seeds, since the values of the best and second best action are often very close.
+
+More episodes are therefore useful, but mainly together with a decreasing $\alpha$. The time grows with the number of episodes.
+
+\section*{Task 4 (Extra Credits)}
 
 \begin{tcolorbox}
 \textbf{Q10}: Describe how the environment is created in this
@@ -104,6 +263,96 @@ task, including the additional movements and their transition
 probabilities. Present and discuss your results from repeating
 the experiments described in Task 3.
 \end{tcolorbox}
+
+\textbf{Environment.} We chose diagonal moves. The agent has 8 actions: the four old ones (L, R, U, D) and four diagonal ones (UL, UR, DL, DR). The grids, rewards and terminal states are the same as before. The intended move happens with probability $1-noise$. The two neighbouring directions, $45^\circ$ to each side, happen with probability $noise/2$ each. For example, U can become UL or UR, and UR can become U or R. This follows the rule of the 4-move grid, where the noise goes to the closest directions on each side, which are $90^\circ$ away there. A move into a wall or out of the grid leaves the agent in the same state. A diagonal move is allowed if the target cell is free, also when it passes the corner of a wall. Only $T$ has to change, from $N\times N\times4$ to $N\times N\times8$. The algorithms from Task 2 work without changes.
+
+\textbf{VI and PI.} Table~\ref{tab:vipi8} shows that both still find the same values, and that PI is still faster. VI needs fewer sweeps than with 4 moves (29, 46 and 26), probably because the paths are shorter and the values spread faster.
+
+\begin{table}[H]
+\centering
+\caption{VI and PI with 8 moves, and the mean of $V^*$ over the normal states compared with 4 moves.}
+\label{tab:vipi8}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{VI} & \multicolumn{2}{c}{PI} & \multicolumn{2}{c}{Mean $V^*$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Grid & Iterations & ms & Iterations & ms & 4 moves & 8 moves \\
+\midrule
+grid1 & 22 & 1.26 & 3 & 0.10 & 0.709 & 0.662 \\
+grid2 & 20 & 3.10 & 5 & 0.20 & 0.684 & 0.604 \\
+grid3 & 19 & 4.64 & 5 & 0.28 & 0.664 & 0.796 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+More moves do not always give a better result. On grid3 the mean value increases because diagonal moves make the paths shorter. On grid1 and grid2 it decreases. The reason is the state to the left of $+1$, which is diagonal to $-1$. With 4 moves, the action R can only slip up or down there. With 8 moves it can slip to DR, straight into $-1$, with probability 0.1. The value of this state falls from 0.92 to 0.73 on grid1, and the states behind it are affected as well. In grid3, $-1$ is two rows below $+1$, so this does not happen.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{4_grid1}
+\includegraphics[width=0.85\linewidth]{4_grid2}
+\includegraphics[width=0.85\linewidth]{4_grid3}
+\caption{VI with 4 moves, VI with 8 moves and Q-learning with 8 moves.}
+\label{fig:diag}
+\end{figure}
+
+\textbf{Immediate reward.} Figure~\ref{fig:reward8} shows the same pattern as with 4 moves. With $r=-2$, states next to $-1$ may go into it, such as $(3,2)$ in grid1. With $r=-0.4$ in grid3, $(3,4)$ goes UR past the lower $-1$, and with $r=-0.04$ it moves away with UL. With $r=-0.01$, the state to the left of $+1$ in grid1 and grid2 chooses UR into the border. It then waits until it slips to R and reaches $+1$, since UR can never slip into $-1$. With $r=0.1$ the agent avoids both terminals.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{4_reward_grid1}
+\includegraphics[width=\linewidth]{4_reward_grid2}
+\includegraphics[width=\linewidth]{4_reward_grid3}
+\caption{Optimal policies with 8 moves for different immediate rewards $r$.}
+\label{fig:reward8}
+\end{figure}
+
+\textbf{TD-learning and Q-learning.} With the same settings as in Q7 (20000 episodes, one seed), TD with the optimal policy has a mean error of 0.052, 0.053 and 0.003 on grid1, grid2 and grid3. Q-learning has 0.065, 0.086 and 0.003, with 67\%, 68\% and 95\% optimal actions. Grid3 is the largest grid but gives the best result. It has less noise, and the risky state beside $+1$ does not exist there. On grid1 and grid2 the result of a step near the goal can be either $+1$ or $-1$, which makes the values harder to learn. Q-learning also has twice as many actions to test as before.
+
+\textbf{Epsilon, alpha and episodes.} Table~\ref{tab:alpha8} shows that a small $\alpha$ is again best on grid1 and grid2. On grid3, $\alpha=0.05$ is too slow and $0.2$ is better.
+
+\begin{table}[H]
+\centering
+\caption{8 moves, different start values of $\alpha$: mean error, and optimal actions for Q-learning. 5000 episodes, $\epsilon=0.5$, mean of 3 seeds.}
+\label{tab:alpha8}
+\begin{tabular}{llrrrr}
+\toprule
+Grid & Method & $\alpha=0.05$ & $\alpha=0.2$ & $\alpha=0.5$ & $\alpha=0.9$ \\
+\midrule
+grid1 & Q-learning & 0.044 / 85\% & 0.062 / 78\% & 0.084 / 59\% & 0.104 / 48\% \\
+ & TD & 0.043 & 0.086 & 0.157 & 0.242 \\
+grid2 & Q-learning & 0.036 / 68\% & 0.050 / 71\% & 0.129 / 52\% & 0.144 / 45\% \\
+ & TD & 0.020 & 0.044 & 0.084 & 0.131 \\
+grid3 & Q-learning & 0.019 / 72\% & 0.004 / 89\% & 0.004 / 85\% & 0.010 / 82\% \\
+ & TD & 0.006 & 0.003 & 0.005 & 0.008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{8 moves, Q-learning with different $\epsilon$ and number of episodes: mean error / optimal actions. $\alpha=0.9$, mean of 2 seeds.}
+\label{tab:eps8}
+\begin{tabular}{lrrrr}
+\toprule
+Grid & Episodes & $\epsilon=0.2$ & $\epsilon=0.5$ & $\epsilon=0.9$ \\
+\midrule
+grid1 & 1000 & 0.158 / 83\% & 0.117 / 28\% & 0.197 / 33\% \\
+ & 5000 & 0.177 / 72\% & 0.100 / 50\% & 0.114 / 50\% \\
+ & 20000 & 0.082 / 67\% & 0.101 / 83\% & 0.121 / 61\% \\
+\midrule
+grid2 & 1000 & 0.175 / 42\% & 0.136 / 56\% & 0.214 / 54\% \\
+ & 5000 & 0.424 / 32\% & 0.148 / 28\% & 0.136 / 58\% \\
+ & 20000 & 0.099 / 62\% & 0.119 / 64\% & 0.123 / 72\% \\
+\midrule
+grid3 & 1000 & 0.016 / 68\% & 0.013 / 69\% & 0.021 / 58\% \\
+ & 5000 & 0.011 / 83\% & 0.012 / 81\% & 0.008 / 78\% \\
+ & 20000 & 0.003 / 87\% & 0.002 / 86\% & 0.003 / 91\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+More episodes help Q-learning clearly on grid3, but the results on grid1 and grid2 are noisy with $\alpha=0.9$ (Table~\ref{tab:eps8}). There is no best $\epsilon$ for all grids. For TD-learning with $\alpha=0.9$, going from 50 to 20000 episodes lowers the error from 0.354 to 0.060 on grid1, 0.318 to 0.047 on grid2 and 0.243 to 0.003 on grid3. We did not repeat the test of different decay factors with 8 moves.
 
 \section*{Contribution}
 Explain who worked on which parts.
